@@ -1,0 +1,1046 @@
+/* =========================================================
+   2026 → 2027 跨年烟花翻页时钟 · 样式系统
+   专为手机横屏与深邃 OLED 夜空精心调校
+   ========================================================= */
+
+:root {
+  --bg-obsidian: #020204;
+  --card-top-bg: linear-gradient(180deg, rgba(26, 26, 30, 0.86) 0%, rgba(19, 19, 23, 0.84) 100%);
+  --card-bottom-bg: linear-gradient(180deg, rgba(16, 16, 20, 0.86) 0%, rgba(23, 23, 27, 0.84) 100%);
+  --card-border: rgba(255, 255, 255, 0.065);
+  --card-sheen: rgba(255, 255, 255, 0.09);
+  --digit-color: #f4f4f6;
+  --gold-soft: #f5d89a;
+  --gold-bright: #ffe6b3;
+  --gold-glow: rgba(245, 210, 130, 0.32);
+  --text-date: rgba(245, 243, 238, 0.92);
+  --text-blessing: rgba(244, 240, 230, 0.9);
+  --text-muted: rgba(235, 232, 224, 0.46);
+
+  /* 默认比例（桌面 / 大屏） */
+  --card-w: clamp(128px, 21vw, 242px);
+  --card-h: clamp(150px, 24.5vw, 282px);
+  --card-gap: clamp(10px, 2.2vw, 26px);
+  --card-radius: clamp(10px, 1.5vw, 18px);
+  --digit-size: calc(var(--card-h) * 0.72);
+
+  --font-clock: 'DIN Alternate', 'Barlow Condensed', 'SF Pro Display', 'HarmonyOS Sans', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+  --font-ui: 'PingFang SC', 'SF Pro Text', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', 'FangSong', Georgia, serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-obsidian);
+  color: var(--digit-color);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* ---------- 真实可视区域探针（解决 iOS standalone / Safari 高度偏差） ---------- */
+.viewport-probe {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ---------- 统一可旋转应用容器（手机竖屏时整体 90° 强制横屏） ---------- */
+.app-shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-obsidian);
+}
+
+/* ---------- 夜空烟花全屏画布 ---------- */
+#sky-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  display: block;
+  cursor: crosshair;
+}
+
+/* ---------- 午夜与最后十秒氛围光晕 ---------- */
+.ambient-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 62% 52% at 50% 50%,
+    rgba(245, 206, 128, 0.14) 0%,
+    rgba(214, 146, 86, 0.05) 45%,
+    rgba(0, 0, 0, 0) 78%
+  );
+  transition: opacity 1.4s ease;
+}
+
+body.state-final10 .ambient-glow {
+  opacity: 0.72;
+  animation: ambientBreath 1s ease-in-out infinite;
+}
+
+body.state-celebrate .ambient-glow {
+  opacity: 1;
+  background: radial-gradient(
+    ellipse 74% 62% at 50% 48%,
+    rgba(255, 218, 138, 0.2) 0%,
+    rgba(225, 148, 86, 0.08) 46%,
+    rgba(0, 0, 0, 0) 80%
+  );
+}
+
+@keyframes ambientBreath {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+
+/* ---------- 主视觉舞台 ---------- */
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3.6dvh, 34px);
+  padding:
+    max(12px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+/* ---------- 顶部日期与 2027 徽标 ---------- */
+.top-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 1.1dvh, 10px);
+  text-align: center;
+}
+
+.newyear-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(10px, 1.8dvh, 13px);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(245, 216, 154, 0.65);
+  font-weight: 500;
+  opacity: 0;
+  transform: translateY(6px);
+  max-height: 0;
+  overflow: hidden;
+  transition: opacity 0.9s ease, transform 0.9s ease, max-height 0.9s ease;
+}
+
+body.state-final10 .newyear-badge,
+body.state-celebrate .newyear-badge,
+body.mode-countdown .newyear-badge {
+  opacity: 1;
+  transform: translateY(0);
+  max-height: 32px;
+}
+
+body.state-celebrate .newyear-badge {
+  color: var(--gold-bright);
+  text-shadow: 0 0 18px rgba(255, 222, 148, 0.65);
+}
+
+.badge-spark {
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+
+.date-line {
+  font-size: clamp(13px, 2.6dvh, 21px);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--text-date);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+  transition: color 0.8s ease, text-shadow 0.8s ease;
+}
+
+body.state-celebrate .date-line {
+  color: #fff6e2;
+  text-shadow: 0 0 22px rgba(255, 214, 132, 0.45), 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+
+/* ---------- 核心翻页时钟容器 ---------- */
+.clock-section {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flip-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--card-gap);
+  position: relative;
+  z-index: 2;
+}
+
+.flip-unit {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 单张 3D 翻页卡片 */
+.flip-card {
+  position: relative;
+  width: var(--card-w);
+  height: var(--card-h);
+  border-radius: var(--card-radius);
+  perspective: 900px;
+  -webkit-perspective: 900px;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.72),
+    0 2px 10px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 var(--card-sheen);
+  transition: box-shadow 0.6s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.state-final10 .flip-card {
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.76),
+    0 0 34px rgba(245, 206, 128, 0.14),
+    inset 0 1px 0 rgba(255, 228, 168, 0.22);
+}
+
+body.state-celebrate .flip-card {
+  box-shadow:
+    0 20px 56px rgba(0, 0, 0, 0.72),
+    0 0 46px rgba(255, 214, 132, 0.24),
+    inset 0 1px 0 rgba(255, 236, 188, 0.32);
+}
+
+/* 上下半片共享基础结构 */
+.flip-card .half {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+/* 静态上半片（显示新数字） */
+.flip-card .card-top,
+.flip-card .flip-top {
+  top: 0;
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
+  background: var(--card-top-bg);
+  border-top: 1px solid var(--card-border);
+  border-left: 1px solid var(--card-border);
+  border-right: 1px solid var(--card-border);
+}
+
+/* 静态下半片（显示旧数字直到翻页完成） */
+.flip-card .card-bottom,
+.flip-card .flip-bottom {
+  bottom: 0;
+  border-radius: 0 0 var(--card-radius) var(--card-radius);
+  background: var(--card-bottom-bg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-left: 1px solid var(--card-border);
+  border-right: 1px solid var(--card-border);
+}
+
+/* 数字排版：高度 200%，完美在中缝处一分为二 */
+.flip-card .digit {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 200%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-clock);
+  font-size: var(--digit-size);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.015em;
+  font-variant-numeric: tabular-nums;
+  color: var(--digit-color);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  transition: color 0.7s ease, text-shadow 0.7s ease;
+}
+
+.flip-card .card-top .digit,
+.flip-card .flip-top .digit {
+  top: 0;
+}
+
+.flip-card .card-bottom .digit,
+.flip-card .flip-bottom .digit {
+  top: -100%;
+}
+
+/* 上半片微弱光照区分 */
+.flip-card .card-top::after,
+.flip-card .flip-top::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(0, 0, 0, 0.14) 100%);
+  pointer-events: none;
+}
+
+/* 下半片微弱内阴影 */
+.flip-card .card-bottom::after,
+.flip-card .flip-bottom::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0) 32%);
+  pointer-events: none;
+}
+
+body.state-celebrate .flip-card .digit {
+  color: #fffaf0;
+  text-shadow: 0 0 26px rgba(255, 224, 152, 0.35), 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* 3D 翻动叶片初始层级 */
+.flip-card .card-top {
+  z-index: 1;
+}
+
+.flip-card .card-bottom {
+  z-index: 1;
+}
+
+.flip-card .flip-top {
+  z-index: 3;
+  transform-origin: 50% 100%;
+  transform: rotateX(0deg);
+  visibility: hidden;
+}
+
+.flip-card .flip-bottom {
+  z-index: 4;
+  transform-origin: 50% 0%;
+  transform: rotateX(90deg);
+  visibility: hidden;
+}
+
+/* 翻页动画激活状态 */
+.flip-card.is-flipping .flip-top {
+  visibility: visible;
+  animation: flipTopDown 0.26s cubic-bezier(0.37, 0.01, 0.94, 0.35) forwards;
+}
+
+.flip-card.is-flipping .flip-bottom {
+  visibility: visible;
+  animation: flipBottomDown 0.26s cubic-bezier(0.15, 0.45, 0.28, 1) 0.26s forwards;
+}
+
+@keyframes flipTopDown {
+  0% {
+    transform: rotateX(0deg);
+    filter: brightness(1);
+  }
+  100% {
+    transform: rotateX(-90deg);
+    filter: brightness(0.45);
+  }
+}
+
+@keyframes flipBottomDown {
+  0% {
+    transform: rotateX(90deg);
+    filter: brightness(0.5);
+  }
+  100% {
+    transform: rotateX(0deg);
+    filter: brightness(1);
+  }
+}
+
+/* 中心机械分割线 */
+.card-hinge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.78);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.card-hinge::before,
+.card-hinge::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 10px;
+  transform: translateY(-50%);
+  background: rgba(8, 8, 11, 0.92);
+  border-radius: 1px;
+}
+
+.card-hinge::before {
+  left: 0;
+}
+
+.card-hinge::after {
+  right: 0;
+}
+
+/* 最后 10 秒心跳微光涟漪 */
+.final-pulse {
+  position: absolute;
+  width: calc(var(--card-w) * 2.2);
+  height: calc(var(--card-h) * 1.15);
+  border-radius: 50%;
+  border: 1px solid rgba(245, 214, 146, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.final-pulse.ping {
+  animation: pulseRing 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pulseRing {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.26);
+  }
+}
+
+/* ---------- 底部诗意祝福语 ---------- */
+.bottom-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(5px, 1.3dvh, 10px);
+  text-align: center;
+  max-width: min(90vw, 760px);
+}
+
+.blessing-text {
+  font-family: var(--font-serif);
+  font-size: clamp(13px, 2.5dvh, 19px);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  color: var(--text-blessing);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.92), 0 0 18px rgba(245, 214, 146, 0.14);
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 4px 12px;
+  border-radius: 999px;
+  transition: opacity 0.45s ease, transform 0.45s ease, color 0.5s ease;
+}
+
+.blessing-text:active {
+  transform: scale(0.98);
+}
+
+.blessing-text.is-fading {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+body.state-celebrate .blessing-text {
+  color: #ffefd0;
+  text-shadow: 0 0 22px rgba(255, 214, 128, 0.48), 0 2px 14px rgba(0, 0, 0, 0.92);
+}
+
+.sub-countdown {
+  font-size: clamp(10px, 1.7dvh, 12.5px);
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  min-height: 1.2em;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
+  transition: opacity 0.6s ease, color 0.6s ease;
+}
+
+body.state-celebrate .sub-countdown {
+  color: rgba(245, 216, 154, 0.72);
+}
+
+/* ---------- 竖屏横置提示 ---------- */
+.rotate-hint {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  z-index: 15;
+  display: none;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(24, 24, 30, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: rgba(245, 241, 232, 0.78);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.rotate-hint.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* 仅在手机竖屏显示横屏提示 */
+@media (orientation: portrait) and (max-width: 768px) {
+  .rotate-hint {
+    display: inline-flex;
+  }
+}
+
+/* ---------- 右下角水平展开/收起控制栏 (Zen HUD) ---------- */
+.hud {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  max-width: calc(100% - 24px);
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(18, 18, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.hud-drawer {
+  overflow: hidden;
+  max-width: 0;
+  opacity: 0;
+  transform: translateX(10px);
+  margin-right: 0;
+  pointer-events: none;
+  transition:
+    max-width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease,
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-right 0.32s ease;
+}
+
+.hud.is-open .hud-drawer {
+  max-width: min(740px, calc(var(--app-w, 100vw) - 74px));
+  opacity: 1;
+  transform: translateX(0);
+  margin-right: 4px;
+  pointer-events: auto;
+}
+
+.hud-items {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.hud-items::-webkit-scrollbar {
+  display: none;
+}
+
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: rgba(240, 238, 232, 0.82);
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.hud-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+}
+
+.hud-btn:active {
+  transform: scale(0.95);
+}
+
+.hud-btn.is-active {
+  background: rgba(255, 255, 255, 0.13);
+  color: #ffffff;
+}
+
+.hud-btn-gold {
+  color: var(--gold-soft);
+}
+
+.hud-btn-gold:hover,
+.hud-btn-gold.is-active {
+  background: rgba(245, 214, 146, 0.18);
+  color: var(--gold-bright);
+}
+
+.hud-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* 三点展开/收起按钮（固定在胶囊最右侧） */
+.hud-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.18s ease;
+}
+
+.hud-toggle:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.hud-toggle:active {
+  transform: scale(0.92);
+}
+
+.hud-toggle span {
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: rgba(245, 240, 230, 0.78);
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+
+.hud.is-open .hud-toggle {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.hud.is-open .hud-toggle span {
+  background: var(--gold-bright);
+}
+
+/* ---------- 自定义祝福弹窗 ---------- */
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: min(92vw, 440px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: rgba(20, 20, 25, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+}
+
+.modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff6e5;
+  margin-bottom: 6px;
+  letter-spacing: 0.04em;
+}
+
+.modal-desc {
+  font-size: 12px;
+  color: rgba(235, 232, 224, 0.62);
+  margin-bottom: 12px;
+}
+
+.wish-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 8, 12, 0.85);
+  color: #f6f4ee;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  resize: none;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.wish-input:focus {
+  border-color: rgba(245, 214, 146, 0.55);
+}
+
+.wish-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.preset-chip {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(240, 236, 228, 0.78);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.preset-chip:hover {
+  background: rgba(245, 214, 146, 0.14);
+  border-color: rgba(245, 214, 146, 0.35);
+  color: #fff4da;
+}
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  gap: 8px;
+}
+
+.modal-actions-right {
+  display: flex;
+  gap: 8px;
+}
+
+.modal-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.modal-btn:active {
+  transform: scale(0.96);
+}
+
+.modal-btn-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(240, 238, 232, 0.85);
+}
+
+.modal-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.modal-btn-primary {
+  background: linear-gradient(135deg, #f3d28b 0%, #d8a756 100%);
+  color: #16120a;
+  font-weight: 600;
+}
+
+.modal-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+/* =========================================================
+   核心响应式策略：手机横屏优先（比例协调、四周留白给烟花呼吸）
+   ========================================================= */
+
+/* 1. 手机横屏 & 矮屏横置设备 */
+@media (orientation: landscape) and (max-height: 560px) {
+  :root {
+    --card-h: clamp(106px, min(39dvh, 23vw), 216px);
+    --card-w: calc(var(--card-h) * 0.86);
+    --card-gap: clamp(10px, 3dvh, 20px);
+    --card-radius: clamp(10px, 2.8dvh, 15px);
+    --digit-size: calc(var(--card-h) * 0.66);
+  }
+
+  .stage {
+    gap: clamp(14px, 4.8dvh, 28px);
+    padding:
+      max(10px, env(safe-area-inset-top))
+      max(22px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(22px, env(safe-area-inset-left));
+  }
+
+  .date-line {
+    font-size: clamp(15px, 4.7dvh, 21px);
+    letter-spacing: 0.08em;
+    color: rgba(248, 246, 240, 0.95);
+  }
+
+  .blessing-text {
+    font-size: clamp(14.5px, 4.5dvh, 20px);
+    letter-spacing: 0.08em;
+    color: rgba(246, 242, 232, 0.94);
+    padding: 2px 10px;
+  }
+
+  .sub-countdown {
+    font-size: clamp(11.5px, 3.1dvh, 14px);
+    color: rgba(235, 232, 224, 0.56);
+  }
+
+  .hud {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    padding: 4px;
+  }
+
+  .hud-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .hud-toggle {
+    width: 30px;
+    height: 30px;
+  }
+
+  .modal-card {
+    padding: 14px 16px;
+  }
+}
+
+/* 超矮横屏（如 iPhone SE 横屏 375px 或安卓分屏 / 浏览器地址栏未收起时 ~310px） */
+@media (orientation: landscape) and (max-height: 360px) {
+  :root {
+    --card-h: clamp(96px, min(38dvh, 22vw), 146px);
+    --card-w: calc(var(--card-h) * 0.86);
+    --card-gap: clamp(8px, 2.8dvh, 14px);
+    --digit-size: calc(var(--card-h) * 0.66);
+  }
+
+  .stage {
+    gap: clamp(10px, 3.8dvh, 16px);
+  }
+
+  .sub-countdown {
+    display: none;
+  }
+}
+
+/* 2. 手机竖屏（打开即完美复刻参考图，同时引导横屏） */
+@media (orientation: portrait) and (max-width: 768px) {
+  :root {
+    --card-w: clamp(88px, 26.5vw, 144px);
+    --card-h: clamp(104px, 31.2vw, 168px);
+    --card-gap: clamp(8px, 2.8vw, 16px);
+    --card-radius: clamp(9px, 2.4vw, 14px);
+    --digit-size: calc(var(--card-h) * 0.72);
+  }
+
+  .stage {
+    gap: clamp(18px, 3.2dvh, 30px);
+  }
+
+  .date-line {
+    font-size: clamp(12.5px, 3.5vw, 16px);
+    letter-spacing: 0.05em;
+  }
+
+  .blessing-text {
+    font-size: clamp(11px, 3.05vw, 15px);
+    letter-spacing: 0.04em;
+    padding: 4px 6px;
+  }
+
+  .hud {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(18px, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
+  }
+
+  .hud-btn {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+}
+
+/* 3. 平板 / 宽屏横屏 */
+@media (orientation: landscape) and (min-height: 561px) {
+  :root {
+    --card-h: clamp(185px, 34dvh, 300px);
+    --card-w: clamp(160px, 29.5dvh, 258px);
+    --card-gap: clamp(16px, 2.6vw, 30px);
+    --card-radius: clamp(13px, 2dvh, 20px);
+    --digit-size: calc(var(--card-h) * 0.76);
+  }
+}
+
+/* =========================================================
+   4. 手机竖屏「强制横屏」模式（90° 顺时针旋转，协调黄金比例）
+   ========================================================= */
+html.force-landscape-root,
+body.force-landscape-active {
+  height: var(--app-w) !important;
+  min-height: var(--app-w) !important;
+}
+
+body.force-landscape-active .app-shell {
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: var(--app-w);
+  height: var(--app-h);
+  transform-origin: 0 0;
+  transform: translate3d(var(--app-h), 0, 0) rotate(90deg);
+  --card-h: clamp(106px, min(calc(var(--app-h) * 0.39), calc(var(--app-w) * 0.23)), 216px);
+  --card-w: calc(var(--card-h) * 0.86);
+  --card-gap: clamp(10px, calc(var(--app-h) * 0.03), 20px);
+  --card-radius: clamp(10px, calc(var(--app-h) * 0.028), 15px);
+  --digit-size: calc(var(--card-h) * 0.66);
+}
+
+body.force-landscape-active .stage {
+  gap: clamp(14px, calc(var(--app-h) * 0.048), 28px);
+  /* 左右采用完全对称的安全区留白，确保横屏视觉绝对水平居中 */
+  padding:
+    max(10px, env(safe-area-inset-left), env(safe-area-inset-right))
+    max(22px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+}
+
+body.force-landscape-active .newyear-badge {
+  font-size: clamp(11px, calc(var(--app-h) * 0.03), 13.5px);
+}
+
+body.force-landscape-active .date-line {
+  font-size: clamp(15px, calc(var(--app-h) * 0.047), 21px);
+  letter-spacing: 0.08em;
+  color: rgba(248, 246, 240, 0.95);
+}
+
+body.force-landscape-active .bottom-footer {
+  max-width: min(calc(var(--app-w) * 0.9), 760px);
+}
+
+body.force-landscape-active .blessing-text {
+  font-size: clamp(14.5px, calc(var(--app-h) * 0.045), 20px);
+  letter-spacing: 0.08em;
+  color: rgba(246, 242, 232, 0.94);
+  padding: 2px 10px;
+}
+
+body.force-landscape-active .sub-countdown {
+  font-size: clamp(11.5px, calc(var(--app-h) * 0.031), 14px);
+  color: rgba(235, 232, 224, 0.56);
+}
+
+body.force-landscape-active .rotate-hint {
+  display: none !important;
+}
+
+body.force-landscape-active .hud {
+  /* 顺时针旋转 90° 后：逻辑右侧对应物理底部（Home 条），逻辑底侧对应物理左侧 */
+  right: max(16px, env(safe-area-inset-bottom));
+  bottom: max(12px, env(safe-area-inset-left));
+  max-width: calc(var(--app-w) - 32px);
+  padding: 4px;
+}
+
+body.force-landscape-active .hud-btn {
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+body.force-landscape-active .hud-toggle {
+  width: 30px;
+  height: 30px;
+}
+
+body.force-landscape-active .modal-card {
+  width: min(calc(var(--app-w) * 0.72), 440px);
+  max-height: calc(var(--app-h) * 0.88);
+  padding: 14px 16px;
+}

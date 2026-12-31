@@ -1,0 +1,10 @@
+{
+  "name": "2027 跨年烟花时钟",
+  "short_name": "2027 跨年",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#020204",
+  "theme_color": "#020204",
+  "description": "2026 → 2027 跨年翻页时钟与烟花盛典"
+}

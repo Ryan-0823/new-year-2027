@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#020204" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="2027 跨年" />
+  <link rel="manifest" href="manifest.json" />
+  <title>2026 → 2027 · 跨年烟花时钟</title>
+  <link rel="stylesheet" href="styles.css?v=202702" />
+</head>
+<body>
+  <!-- 精确测量真实可视区域（兼容 iOS Safari / 灵动岛 / 桌面快捷方式） -->
+  <div id="viewport-probe" class="viewport-probe" aria-hidden="true"></div>
+
+  <!-- 统一可旋转应用舞台：手机竖屏时自动 90° 强制横屏展示 -->
+  <div id="app-shell" class="app-shell">
+    <!-- 全屏夜空与烟花画布 -->
+    <canvas id="sky-canvas" aria-hidden="true"></canvas>
+
+    <!-- 午夜氛围光晕 -->
+    <div id="ambient-glow" class="ambient-glow" aria-hidden="true"></div>
+
+    <!-- 主视觉舞台 -->
+    <main id="stage" class="stage">
+    <!-- 顶部日期栏 + 2027 祝贺徽标 -->
+    <header class="top-header">
+      <div id="newyear-badge" class="newyear-badge" aria-live="polite">
+        <span class="badge-spark">✦</span>
+        <span id="badge-text">2026 → 2027</span>
+        <span class="badge-spark">✦</span>
+      </div>
+      <div id="date-line" class="date-line">2026 年 12 月 31 日 农历十一月廿三 星期四</div>
+    </header>
+
+    <!-- 核心翻页时钟 -->
+    <section class="clock-section" aria-label="跨年翻页时钟">
+      <div class="flip-clock" id="flip-clock">
+        <!-- 小时 -->
+        <div class="flip-unit" data-unit="hours">
+          <div class="flip-card" id="card-hours">
+            <div class="half card-top"><span class="digit">23</span></div>
+            <div class="half card-bottom"><span class="digit">23</span></div>
+            <div class="half flip-top"><span class="digit">23</span></div>
+            <div class="half flip-bottom"><span class="digit">23</span></div>
+            <div class="card-hinge" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- 分钟 -->
+        <div class="flip-unit" data-unit="minutes">
+          <div class="flip-card" id="card-minutes">
+            <div class="half card-top"><span class="digit">59</span></div>
+            <div class="half card-bottom"><span class="digit">59</span></div>
+            <div class="half flip-top"><span class="digit">59</span></div>
+            <div class="half flip-bottom"><span class="digit">59</span></div>
+            <div class="card-hinge" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- 秒 -->
+        <div class="flip-unit" data-unit="seconds">
+          <div class="flip-card" id="card-seconds">
+            <div class="half card-top"><span class="digit">58</span></div>
+            <div class="half card-bottom"><span class="digit">58</span></div>
+            <div class="half flip-top"><span class="digit">58</span></div>
+            <div class="half flip-bottom"><span class="digit">58</span></div>
+            <div class="card-hinge" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 最后十秒微光脉冲环 -->
+      <div id="final-pulse" class="final-pulse" aria-hidden="true"></div>
+    </section>
+
+    <!-- 底部诗意寄语 + 倒计时副标 -->
+    <footer class="bottom-footer">
+      <p id="blessing-text" class="blessing-text" title="轻触切换新年寄语">
+        清辉漫漫，知交如岸，愿我们新年嘉福常驻，万事皆安
+      </p>
+      <div id="sub-countdown" class="sub-countdown" aria-live="off"></div>
+    </footer>
+  </main>
+
+  <!-- 竖屏柔和横屏引导提示（自动淡出，不遮挡） -->
+  <div id="rotate-hint" class="rotate-hint" role="status">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+      <line x1="12" y1="18" x2="12.01" y2="18"></line>
+    </svg>
+    <span>手机横屏展示效果更佳 · 轻触夜空可放烟花</span>
+  </div>
+
+  <!-- 右下角水平展开/收起控制栏（三个点点击展开，再点收起） -->
+  <nav id="hud" class="hud" aria-label="控制面板">
+    <div id="hud-drawer" class="hud-drawer">
+      <div class="hud-items">
+        <button id="btn-mode" class="hud-btn" type="button" title="切换时钟 / 倒计时模式">
+          <span class="hud-icon" aria-hidden="true">◷</span>
+          <span id="mode-label">时钟</span>
+        </button>
+
+        <button id="btn-simulate" class="hud-btn hud-btn-gold" type="button" title="从 23:59:50 预览跨入 2027">
+          <span class="hud-icon" aria-hidden="true">✦</span>
+          <span id="sim-btn-label">模拟跨年</span>
+        </button>
+
+        <button id="btn-real-time" class="hud-btn is-active" type="button" title="恢复到现实时间">
+          <span class="hud-icon" aria-hidden="true">↺</span>
+          <span>真实时间</span>
+        </button>
+
+        <button id="btn-firework" class="hud-btn" type="button" title="切换烟花氛围密度">
+          <span class="hud-icon" aria-hidden="true">✴</span>
+          <span id="fw-label">璀璨</span>
+        </button>
+
+        <button id="btn-sound" class="hud-btn" type="button" title="开启或关闭音效">
+          <span id="sound-icon" class="hud-icon" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+          </span>
+          <span id="sound-label">静音</span>
+        </button>
+
+        <button id="btn-wish" class="hud-btn" type="button" title="编辑专属 2027 跨年寄语">
+          <span class="hud-icon" aria-hidden="true">✎</span>
+          <span>寄语</span>
+        </button>
+
+        <button id="btn-orientation" class="hud-btn is-active" type="button" title="手机竖屏时自动强制横屏展示">
+          <span class="hud-icon" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><line x1="18" y1="12" x2="18.01" y2="12"></line></svg>
+          </span>
+          <span id="orientation-label">强制横屏</span>
+        </button>
+      </div>
+    </div>
+
+    <button id="hud-toggle" class="hud-toggle" type="button" aria-label="展开或收起控制面板" aria-expanded="false" aria-controls="hud-drawer" title="展开 / 收起控制面板">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- 自定义祝福弹窗 -->
+  <div id="wish-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="wish-modal-title">
+      <h2 id="wish-modal-title" class="modal-title">定制你的 2027 跨年寄语</h2>
+      <p class="modal-desc">写下一句送给自己或身边人的话，它会一直留在时钟下方。</p>
+      <textarea id="wish-input" class="wish-input" rows="2" maxlength="60" placeholder="例如：清辉漫漫，知交如岸，愿我们新年嘉福常驻，万事皆安"></textarea>
+      <div class="wish-presets" id="wish-presets"></div>
+      <div class="modal-actions">
+        <button id="btn-wish-reset" class="modal-btn modal-btn-ghost" type="button">恢复默认轮播</button>
+        <div class="modal-actions-right">
+          <button id="btn-wish-cancel" class="modal-btn modal-btn-ghost" type="button">取消</button>
+          <button id="btn-wish-save" class="modal-btn modal-btn-primary" type="button">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div><!-- /#app-shell -->
+
+  <script src="sound.js?v=202702"></script>
+  <script src="fireworks.js?v=202704"></script>
+  <script src="app.js?v=202702"></script>
+</body>
+</html>
