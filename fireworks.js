@@ -339,49 +339,54 @@ class FireworksEngine {
       this.finaleTimers.push(id);
     };
 
-    // 第 1 波（0ms）：零点瞬间左右双翼金冠垂柳 + 蕊心牡丹盛放
+    // 第 1 波（0ms）：零点瞬间左右双翼金冠垂柳盛放，迎接 00:00:00
     schedule(0, () => {
-      this.explode(w * 0.14, h * 0.3, 'kamuro', this.palettes[0], 1.28);
-      this.explode(w * 0.86, h * 0.3, 'kamuro', this.palettes[0], 1.28);
-      this.explode(w * 0.22, h * 0.62, 'delicate', this.palettes[1], 1.05);
-      this.explode(w * 0.78, h * 0.62, 'delicate', this.palettes[2], 1.05);
+      this.explode(w * 0.14, h * 0.3, 'kamuro', this.palettes[0], 1.24);
+      this.explode(w * 0.86, h * 0.3, 'kamuro', this.palettes[0], 1.24);
     });
 
-    // 第 2 波（420ms）：横扫天际的六连扇形金浪
-    [0.09, 0.21, 0.33, 0.67, 0.79, 0.91].forEach((rx, i) => {
-      schedule(320 + i * 135, () => {
-        const ty = h * (0.18 + (i % 2) * 0.16);
-        const type = i % 3 === 0 ? 'pistil' : i % 3 === 1 ? 'crossette' : 'kamuro';
-        this.launchTo(w * rx, ty, type, this._pickPalette(i === 0 || i === 5), 1.14);
+    // 第 2 波（650ms）：与居中「2·0·2·7」大字依次蹦出同步的左右翼四连星芒礼花（避开顶部日期文字）
+    [
+      { rx: 0.16, ry: 0.24 },
+      { rx: 0.24, ry: 0.42 },
+      { rx: 0.76, ry: 0.42 },
+      { rx: 0.84, ry: 0.24 },
+    ].forEach((pos, idx) => {
+      schedule(640 + idx * 115, () => {
+        this.explode(w * pos.rx, h * pos.ry, 'delicate', this._pickPalette(idx === 0 || idx === 3), 0.96);
       });
     });
 
-    // 第 3 波（1900ms）：左右夜空双翼璀璨绽放金色粒子「20」与「27」
-    schedule(1900, () => {
-      if (w >= h) {
-        this.spawnTextFirework('20', w * 0.135, h * 0.42);
-        this.spawnTextFirework('27', w * 0.865, h * 0.42);
-      } else {
-        this.spawnTextFirework('2027', w * 0.5, h * 0.17);
-      }
+    // 第 3 波（1250ms）：横扫天际的六连扇形金浪升空，环绕映衬 2027 大字
+    [0.09, 0.2, 0.33, 0.67, 0.8, 0.91].forEach((rx, i) => {
+      schedule(1180 + i * 150, () => {
+        const ty = h * (0.18 + (i % 2) * 0.18);
+        const type = i % 3 === 0 ? 'pistil' : i % 3 === 1 ? 'crossette' : 'kamuro';
+        this.launchTo(w * rx, ty, type, this._pickPalette(i === 0 || i === 5), 1.15);
+      });
     });
 
-    // 第 4 波（3400ms）：子母星裂 + 玫瑰金双环呼应
-    schedule(3350, () => {
-      this.launchTo(w * 0.15, h * 0.26, 'crossette', this.palettes[0], 1.22);
-      this.launchTo(w * 0.85, h * 0.26, 'crossette', this.palettes[1], 1.22);
+    // 第 4 波（3200ms）：左右双翼子母星裂 + 玫瑰金双环对称盛开
+    schedule(3150, () => {
+      this.launchTo(w * 0.14, h * 0.26, 'crossette', this.palettes[0], 1.22);
+      this.launchTo(w * 0.86, h * 0.26, 'crossette', this.palettes[1], 1.22);
     });
-    schedule(4050, () => {
-      this.launchTo(w * 0.22, h * 0.54, 'doubleRing', this.palettes[1], 1.1);
-      this.launchTo(w * 0.78, h * 0.54, 'doubleRing', this.palettes[4], 1.1);
+    schedule(3900, () => {
+      this.launchTo(w * 0.21, h * 0.58, 'doubleRing', this.palettes[1], 1.08);
+      this.launchTo(w * 0.79, h * 0.58, 'doubleRing', this.palettes[4], 1.08);
     });
 
-    // 第 5 波（5200ms ~ 12500ms）：层次丰富的连绵礼花秀
-    for (let i = 0; i < 11; i++) {
-      schedule(5150 + i * 680, () => {
-        const leftSide = i % 2 === 0;
-        const rx = leftSide ? 0.08 + Math.random() * 0.18 : 0.74 + Math.random() * 0.18;
-        const ry = 0.16 + Math.random() * 0.46;
+    // 第 5 波（5100ms ~ 13200ms）：围绕 2027 的连绵高空礼花盛宴
+    for (let i = 0; i < 12; i++) {
+      schedule(5100 + i * 680, () => {
+        const zone = i % 3;
+        const rx =
+          zone === 0
+            ? 0.08 + Math.random() * 0.18
+            : zone === 1
+              ? 0.74 + Math.random() * 0.18
+              : 0.26 + Math.random() * 0.48;
+        const ry = zone === 2 ? 0.13 + Math.random() * 0.14 : 0.16 + Math.random() * 0.48;
         const types = ['kamuro', 'pistil', 'crossette', 'doubleRing', 'chrysanthemum', 'delicate'];
         this.launchTo(
           w * rx,
@@ -393,16 +398,11 @@ class FireworksEngine {
       });
     }
 
-    // 第 6 波（13200ms）：盛大谢幕——双翼金雨幕 + 二次「20 / 27」星尘留念
-    schedule(13200, () => {
-      if (w >= h) {
-        this.spawnTextFirework('20', w * 0.135, h * 0.42);
-        this.spawnTextFirework('27', w * 0.865, h * 0.42);
-      } else {
-        this.spawnTextFirework('2027', w * 0.5, h * 0.17);
-      }
-      this.launchTo(w * 0.12, h * 0.24, 'kamuro', this.palettes[0], 1.3);
-      this.launchTo(w * 0.88, h * 0.24, 'kamuro', this.palettes[0], 1.3);
+    // 第 6 波（13800ms）：盛大金雨齐鸣压轴
+    schedule(13800, () => {
+      this.launchTo(w * 0.12, h * 0.24, 'kamuro', this.palettes[0], 1.28);
+      this.launchTo(w * 0.5, h * 0.18, 'pistil', this.palettes[2], 1.2);
+      this.launchTo(w * 0.88, h * 0.24, 'kamuro', this.palettes[0], 1.28);
     });
   }
 

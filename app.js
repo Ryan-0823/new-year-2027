@@ -150,6 +150,7 @@
   const badgeTextEl = document.getElementById('badge-text');
   const blessingEl = document.getElementById('blessing-text');
   const subCountdownEl = document.getElementById('sub-countdown');
+  const hero2027El = document.getElementById('hero-2027');
   const finalPulseEl = document.getElementById('final-pulse');
   const rotateHintEl = document.getElementById('rotate-hint');
 
@@ -199,6 +200,7 @@
     forceLandscape: localStorage.getItem(STORAGE_FORCE_LANDSCAPE_KEY) !== 'false',
     isRotatedLandscape: false,
     hudOpen: false,
+    heroTimer: null,
     wakeLock: null,
   };
 
@@ -262,19 +264,30 @@
 
     document.body.classList.remove('state-final10');
     document.body.classList.add('state-celebrate');
-    badgeTextEl.textContent = 'HAPPY NEW YEAR · 2027';
+    badgeTextEl.textContent = 'HAPPY NEW YEAR';
 
     if (!state.customWish) {
       setBlessingText(MIDNIGHT_BLESSING, true);
     }
 
     fireworks.triggerMidnightFinale();
+
+    // 留出 0.58 秒让「00 00 00」完成翻页定格，随后时钟淡出、居中蹦出璀璨「2027」大字
+    clearTimeout(state.heroTimer);
+    state.heroTimer = setTimeout(() => {
+      if (!state.celebrated) return;
+      document.body.classList.add('show-hero-2027');
+      hero2027El.setAttribute('aria-hidden', 'false');
+    }, 580);
   }
 
   /* ---------- 重置庆典状态 ---------- */
   function resetCelebrationVisuals() {
     state.celebrated = false;
-    document.body.classList.remove('state-celebrate', 'state-final10');
+    clearTimeout(state.heroTimer);
+    state.heroTimer = null;
+    document.body.classList.remove('state-celebrate', 'state-final10', 'show-hero-2027');
+    hero2027El.setAttribute('aria-hidden', 'true');
     badgeTextEl.textContent = state.mode === 'countdown' ? 'DISTANCE TO 2027' : '2026 → 2027';
     fireworks.setPhase('normal');
   }
@@ -356,7 +369,7 @@
 
     // 4. 更新底部柔和副标
     if (isAfterMidnight) {
-      subCountdownEl.textContent = '你好 2027 · 愿新岁温柔以待，所行皆坦途';
+      subCountdownEl.textContent = `你好 2027 · ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())} · 愿新岁温柔以待`;
     } else if (secsLeft <= 10) {
       subCountdownEl.textContent = `2026 的最后 ${secsLeft} 秒`;
     } else if (state.mode === 'clock') {
