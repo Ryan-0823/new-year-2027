@@ -220,13 +220,38 @@ body.state-celebrate .date-line {
   gap: var(--card-gap);
   position: relative;
   z-index: 2;
-  transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.55s ease;
 }
 
-body.show-hero-2027 .flip-clock {
+/* 零点时三张翻页卡交错柔光退场，避免生硬消失或与 2027 重影打架 */
+.flip-unit {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition:
+    opacity 0.92s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.95s ease;
+  will-change: opacity, transform, filter;
+}
+
+.flip-unit[data-unit="hours"] {
+  transition-delay: 0s;
+}
+
+.flip-unit[data-unit="minutes"] {
+  transition-delay: 0.08s;
+}
+
+.flip-unit[data-unit="seconds"] {
+  transition-delay: 0.16s;
+}
+
+body.clock-exiting .flip-unit,
+body.show-hero-2027 .flip-unit {
   opacity: 0;
-  transform: scale(0.88);
-  filter: blur(8px);
+  transform: scale(0.86) translateY(-10px);
+  filter: blur(12px) brightness(1.32);
   pointer-events: none;
 }
 
@@ -237,7 +262,7 @@ body.show-hero-2027 .flip-clock {
   top: 50%;
   width: var(--hero-w);
   height: var(--hero-h);
-  transform: translate(-50%, -50%) scale(0.94);
+  transform: translate(-50%, -50%) scale(0.92) translateY(10px);
   z-index: 4;
   display: flex;
   align-items: center;
@@ -245,26 +270,55 @@ body.show-hero-2027 .flip-clock {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.36s ease, visibility 0.36s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: blur(6px);
+  transition:
+    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.25s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.95s ease-out,
+    visibility 0.95s ease;
+  will-change: opacity, transform, filter;
+}
+
+/* 承上启下的柔和过渡金雾，衔接时钟退场与 2027 运笔登场 */
+.hero-2027::before {
+  content: '';
+  position: absolute;
+  width: 108%;
+  height: 135%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 206, 118, 0.18) 0%,
+    rgba(240, 128, 56, 0.07) 42%,
+    rgba(0, 0, 0, 0) 74%
+  );
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 1.2s ease, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+body.clock-exiting .hero-2027::before {
+  opacity: 0.7;
+  transform: scale(0.96);
 }
 
 body.show-hero-2027 .hero-2027 {
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, -50%) scale(1);
+  transform: translate(-50%, -50%) scale(1) translateY(0);
+  filter: blur(0px);
+}
+
+body.show-hero-2027 .hero-2027::before {
+  opacity: 0.95;
+  transform: scale(1.04);
 }
 
 .hero-2027-canvas {
   width: 100%;
   height: 100%;
   display: block;
-}
-
-.flip-unit {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
 }
 
 /* 单张 3D 翻页卡片 */

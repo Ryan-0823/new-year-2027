@@ -202,6 +202,7 @@
     forceLandscape: localStorage.getItem(STORAGE_FORCE_LANDSCAPE_KEY) !== 'false',
     isRotatedLandscape: false,
     hudOpen: false,
+    exitTimer: null,
     heroTimer: null,
     wakeLock: null,
   };
@@ -259,7 +260,7 @@
     finalPulseEl.classList.add('ping');
   }
 
-  /* ---------- 跨入 2027 零点庆典 ---------- */
+  /* ---------- 跨入 2027 零点庆典（三段丝滑电影转场：00:00:00 定格 → 卡片交错柔光退场 → 2027 渐显挥毫） ---------- */
   function enterNewYear2027() {
     if (state.celebrated) return;
     state.celebrated = true;
@@ -274,24 +275,34 @@
 
     fireworks.triggerMidnightFinale();
 
-    // 留出 0.58 秒让「00 00 00」完成翻页定格，随后时钟淡出、居中挥毫绘制「2027」大字
+    clearTimeout(state.exitTimer);
     clearTimeout(state.heroTimer);
+
+    // 第 1 拍（0.52s）：「00 00 00」完成翻页定格后，三张卡片交错向后柔光淡出
+    state.exitTimer = setTimeout(() => {
+      if (!state.celebrated) return;
+      document.body.classList.add('clock-exiting');
+    }, 520);
+
+    // 第 2 拍（1.08s）：待时钟近乎消隐、无重影干扰时，「2027」柔雾渐显并实时挥毫绘制
     state.heroTimer = setTimeout(() => {
       if (!state.celebrated) return;
       document.body.classList.add('show-hero-2027');
       hero2027El.setAttribute('aria-hidden', 'false');
       heroBrush.resize();
       heroBrush.start();
-    }, 580);
+    }, 1080);
   }
 
   /* ---------- 重置庆典状态 ---------- */
   function resetCelebrationVisuals() {
     state.celebrated = false;
+    clearTimeout(state.exitTimer);
     clearTimeout(state.heroTimer);
+    state.exitTimer = null;
     state.heroTimer = null;
     heroBrush.stop();
-    document.body.classList.remove('state-celebrate', 'state-final10', 'show-hero-2027');
+    document.body.classList.remove('state-celebrate', 'state-final10', 'clock-exiting', 'show-hero-2027');
     hero2027El.setAttribute('aria-hidden', 'true');
     badgeTextEl.textContent = state.mode === 'countdown' ? 'DISTANCE TO 2027' : '2026 → 2027';
     fireworks.setPhase('normal');
@@ -352,8 +363,13 @@
       hh = hours > 99 ? String(hours) : pad2(hours);
       mm = pad2(mins);
       ss = pad2(secs);
+    } else if (isAfterMidnight) {
+      // 零点跨年退场阶段将翻页卡干净定格在「00 00 00」，避免退场过程中又跳出 01/02
+      hh = '00';
+      mm = '00';
+      ss = '00';
     } else {
-      // 实时时钟模式（或在倒计时归零后的 2027 新年时刻）
+      // 实时时钟模式
       hh = pad2(now.getHours());
       mm = pad2(now.getMinutes());
       ss = pad2(now.getSeconds());

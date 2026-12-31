@@ -345,21 +345,21 @@ class FireworksEngine {
       this.explode(w * 0.86, h * 0.3, 'kamuro', this.palettes[0], 1.24);
     });
 
-    // 第 2 波（650ms）：与居中「2·0·2·7」大字依次蹦出同步的左右翼四连星芒礼花（避开顶部日期文字）
+    // 第 2 波（1150ms）：与居中「2·0·2·7」渐显挥毫同步的左右翼四连星芒礼花（避开顶部日期文字）
     [
       { rx: 0.16, ry: 0.24 },
       { rx: 0.24, ry: 0.42 },
       { rx: 0.76, ry: 0.42 },
       { rx: 0.84, ry: 0.24 },
     ].forEach((pos, idx) => {
-      schedule(640 + idx * 115, () => {
+      schedule(1150 + idx * 140, () => {
         this.explode(w * pos.rx, h * pos.ry, 'delicate', this._pickPalette(idx === 0 || idx === 3), 0.96);
       });
     });
 
-    // 第 3 波（1250ms）：横扫天际的六连扇形金浪升空，环绕映衬 2027 大字
+    // 第 3 波（1800ms）：横扫天际的六连扇形金浪升空，环绕映衬 2027 大字
     [0.09, 0.2, 0.33, 0.67, 0.8, 0.91].forEach((rx, i) => {
-      schedule(1180 + i * 150, () => {
+      schedule(1750 + i * 150, () => {
         const ty = h * (0.18 + (i % 2) * 0.18);
         const type = i % 3 === 0 ? 'pistil' : i % 3 === 1 ? 'crossette' : 'kamuro';
         this.launchTo(w * rx, ty, type, this._pickPalette(i === 0 || i === 5), 1.15);
