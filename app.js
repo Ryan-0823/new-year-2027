@@ -151,6 +151,7 @@
   const blessingEl = document.getElementById('blessing-text');
   const subCountdownEl = document.getElementById('sub-countdown');
   const hero2027El = document.getElementById('hero-2027');
+  const hero2027Canvas = document.getElementById('hero-2027-canvas');
   const finalPulseEl = document.getElementById('final-pulse');
   const rotateHintEl = document.getElementById('rotate-hint');
 
@@ -180,6 +181,7 @@
   /* ---------- 引擎初始化 ---------- */
   const sound = new window.SoundEngine();
   const fireworks = new window.FireworksEngine(canvas, sound);
+  const heroBrush = new window.HeroBrush2027(hero2027Canvas);
 
   const cardHours = new FlipCard(document.getElementById('card-hours'), '00');
   const cardMinutes = new FlipCard(document.getElementById('card-minutes'), '00');
@@ -272,12 +274,14 @@
 
     fireworks.triggerMidnightFinale();
 
-    // 留出 0.58 秒让「00 00 00」完成翻页定格，随后时钟淡出、居中蹦出璀璨「2027」大字
+    // 留出 0.58 秒让「00 00 00」完成翻页定格，随后时钟淡出、居中挥毫绘制「2027」大字
     clearTimeout(state.heroTimer);
     state.heroTimer = setTimeout(() => {
       if (!state.celebrated) return;
       document.body.classList.add('show-hero-2027');
       hero2027El.setAttribute('aria-hidden', 'false');
+      heroBrush.resize();
+      heroBrush.start();
     }, 580);
   }
 
@@ -286,6 +290,7 @@
     state.celebrated = false;
     clearTimeout(state.heroTimer);
     state.heroTimer = null;
+    heroBrush.stop();
     document.body.classList.remove('state-celebrate', 'state-final10', 'show-hero-2027');
     hero2027El.setAttribute('aria-hidden', 'true');
     badgeTextEl.textContent = state.mode === 'countdown' ? 'DISTANCE TO 2027' : '2026 → 2027';
@@ -492,7 +497,10 @@
     orientationLabelEl.textContent = state.forceLandscape ? '强制横屏' : '自适应';
     btnOrientation.classList.toggle('is-active', state.forceLandscape);
 
-    requestAnimationFrame(() => fireworks.resize());
+    requestAnimationFrame(() => {
+      fireworks.resize();
+      heroBrush.resize();
+    });
   }
 
   function toggleForceLandscape() {

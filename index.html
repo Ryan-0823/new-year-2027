@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="2027 跨年" />
   <link rel="manifest" href="manifest.json" />
   <title>2026 → 2027 · 跨年烟花时钟</title>
-  <link rel="stylesheet" href="styles.css?v=202705" />
+  <link rel="stylesheet" href="styles.css?v=202707" />
 </head>
 <body>
   <!-- 精确测量真实可视区域（兼容 iOS Safari / 灵动岛 / 桌面快捷方式） -->
@@ -73,20 +73,9 @@
         </div>
       </div>
 
-      <!-- 零点跨入 2027 璀璨大字主视觉（倒计时归零后无缝接管中心舞台） -->
+      <!-- 零点跨入 2027 不规则油画笔刷大字主视觉（逐笔挥毫 + 笔尖火花 + 边缘星尘） -->
       <div id="hero-2027" class="hero-2027" aria-hidden="true">
-        <div class="hero-aura"></div>
-        <div class="hero-flare"></div>
-        <div class="hero-digits" aria-label="2027">
-          <span class="hero-digit" style="--i: 0" data-char="2">2</span>
-          <span class="hero-digit" style="--i: 1" data-char="0">0</span>
-          <span class="hero-digit" style="--i: 2" data-char="2">2</span>
-          <span class="hero-digit" style="--i: 3" data-char="7">7</span>
-        </div>
-        <svg class="hero-spark hero-spark-1" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0L14.4 9.6L24 12L14.4 14.4L12 24L9.6 14.4L0 12L9.6 9.6Z"/></svg>
-        <svg class="hero-spark hero-spark-2" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0L14.4 9.6L24 12L14.4 14.4L12 24L9.6 14.4L0 12L9.6 9.6Z"/></svg>
-        <svg class="hero-spark hero-spark-3" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0L14.4 9.6L24 12L14.4 14.4L12 24L9.6 14.4L0 12L9.6 9.6Z"/></svg>
-        <svg class="hero-spark hero-spark-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0L14.4 9.6L24 12L14.4 14.4L12 24L9.6 14.4L0 12L9.6 9.6Z"/></svg>
+        <canvas id="hero-2027-canvas" class="hero-2027-canvas" aria-label="2027"></canvas>
       </div>
 
       <!-- 最后十秒微光脉冲环 -->
@@ -181,6 +170,7 @@
 
   <script src="sound.js?v=202702"></script>
   <script src="fireworks.js?v=202706"></script>
-  <script src="app.js?v=202705"></script>
+  <script src="hero2027.js?v=202708"></script>
+  <script src="app.js?v=202707"></script>
 </body>
 </html>
