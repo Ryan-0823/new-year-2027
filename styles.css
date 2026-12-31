@@ -23,8 +23,8 @@
   --card-gap: clamp(10px, 2.2vw, 26px);
   --card-radius: clamp(10px, 1.5vw, 18px);
   --digit-size: calc(var(--card-h) * 0.72);
-  --hero-w: clamp(320px, 68vw, 760px);
-  --hero-h: calc(var(--hero-w) * 0.375);
+  --hero-w: clamp(320px, 66vw, 760px);
+  --hero-h: calc(var(--hero-w) / 2.8);
 
   --font-clock: 'DIN Alternate', 'Barlow Condensed', 'SF Pro Display', 'HarmonyOS Sans', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
   --font-ui: 'PingFang SC', 'SF Pro Text', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -883,8 +883,8 @@ body.state-celebrate .sub-countdown {
     --card-gap: clamp(10px, 3dvh, 20px);
     --card-radius: clamp(10px, 2.8dvh, 15px);
     --digit-size: calc(var(--card-h) * 0.66);
-    --hero-h: clamp(150px, min(50dvh, 27vw), 220px);
-    --hero-w: calc(var(--hero-h) * 2.667);
+    --hero-h: clamp(142px, min(45dvh, 25vw), 208px);
+    --hero-w: calc(var(--hero-h) * 2.8);
   }
 
   .stage {
@@ -962,7 +962,7 @@ body.state-celebrate .sub-countdown {
     --card-radius: clamp(9px, 2.4vw, 14px);
     --digit-size: calc(var(--card-h) * 0.72);
     --hero-w: clamp(280px, 88vw, 420px);
-    --hero-h: calc(var(--hero-w) * 0.375);
+    --hero-h: calc(var(--hero-w) / 2.8);
   }
 
   .stage {
@@ -1025,8 +1025,8 @@ body.force-landscape-active .app-shell {
   --card-gap: clamp(10px, calc(var(--app-h) * 0.03), 20px);
   --card-radius: clamp(10px, calc(var(--app-h) * 0.028), 15px);
   --digit-size: calc(var(--card-h) * 0.66);
-  --hero-h: clamp(150px, min(calc(var(--app-h) * 0.5), calc(var(--app-w) * 0.27)), 225px);
-  --hero-w: calc(var(--hero-h) * 2.667);
+  --hero-h: clamp(142px, min(calc(var(--app-h) * 0.45), calc(var(--app-w) * 0.25)), 210px);
+  --hero-w: calc(var(--hero-h) * 2.8);
 }
 
 body.force-landscape-active .stage {
